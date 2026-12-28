@@ -102,7 +102,7 @@ When using an external MongoDB instance (`USE_EXTERNAL_DB="true"`):
   - Passenger enrollment photos are stored in `private_uploads/passengers/` and served only via authenticated `GET /api/passengers/[passengerId]/photo` (restricted to owning passenger or `TTR`).
   - ESP32-CAM captures uploaded to `POST /api/camera/upload` are stored in `private_uploads/camera/esp32_latest.jpg` with an atomic `.meta.json` sidecar, and retrieved exclusively by `TTR` sessions via `GET /api/camera/latest` and `GET /api/camera/latest/image`.
 - **ESP32-CAM Firmware Setup**:
-  - See [firmware/README.md](file:///D:/RSTVS/railway-system/firmware/README.md) for `secrets.h` configuration, AI-Thinker pinout, flashing steps, and HTTP/MJPEG endpoint documentation.
+  - See [firmware/README.md](file:///D:/RSTVS/railway-system/firmware/README.md) for inline Wi-Fi configuration (`WIFI_SSID` / `WIFI_PASSWORD` in `esp32-cam.ino`), secure compile-time token override (`-DRSTVS_CAMERA_UPLOAD_TOKEN`), AI-Thinker pinout, flashing steps, and HTTP/MJPEG endpoint documentation. No separate `secrets.h` file is required.
 
 ---
 

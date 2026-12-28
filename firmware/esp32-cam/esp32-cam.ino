@@ -6,16 +6,24 @@
 #include <WiFiClient.h>
 #include <WiFiClientSecure.h>
 
-#if __has_include("secrets.h")
-#include "secrets.h"
-#else
-#error "Missing secrets.h! Copy firmware/esp32-cam/secrets.example.h to firmware/esp32-cam/secrets.h and configure Wi-Fi and backend settings."
+// ==========================================
+// NETWORK & BACKEND CONFIGURATION
+// ==========================================
+// 2.4 GHz Wi-Fi credentials (ESP32 does not support 5 GHz Wi-Fi)
+#ifndef WIFI_SSID
+#define WIFI_SSID "Jerry"
+#endif
+#ifndef WIFI_PASSWORD
+#define WIFI_PASSWORD "12345678"
 #endif
 
-// Fallback defaults if optional macros are omitted from secrets.h
+// Optional backend upload configuration (override here locally or via compiler -D flags)
+// Example URL: "http://<YOUR_PC_LAN_IP>:3000/api/camera/upload"
 #ifndef RSTVS_BACKEND_UPLOAD_URL
 #define RSTVS_BACKEND_UPLOAD_URL ""
 #endif
+// Must match CAMERA_UPLOAD_TOKEN in railway-system/.env if enabled on the server.
+// Do NOT commit a real token to source control.
 #ifndef RSTVS_CAMERA_UPLOAD_TOKEN
 #define RSTVS_CAMERA_UPLOAD_TOKEN ""
 #endif

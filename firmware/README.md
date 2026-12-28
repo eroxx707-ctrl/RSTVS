@@ -1,20 +1,17 @@
 # RSTVS ESP32-CAM Firmware & Hardware Guide (Phase 5)
 
-This directory contains the production firmware for the **AI-Thinker ESP32-CAM** edge node (`firmware/esp32-cam/esp32-cam.ino`), its configuration template (`firmware/esp32-cam/secrets.example.h`), and a standalone diagnostic web UI (`firmware/web-ui/index.html`).
+This directory contains the production firmware for the **AI-Thinker ESP32-CAM** edge node (`firmware/esp32-cam/esp32-cam.ino`) and a standalone diagnostic web UI (`firmware/web-ui/index.html`).
 
 ---
 
-## 1. Quick Setup for Flashing (No Firmware Edits Required)
+## 1. Quick Setup for Flashing (No `secrets.h` Required)
 
-1. Copy the template configuration file to `secrets.h` in the same directory:
-   ```powershell
-   Copy-Item firmware/esp32-cam/secrets.example.h firmware/esp32-cam/secrets.h
-   ```
-   > `firmware/esp32-cam/secrets.h` is listed in `.gitignore` and will not be committed.
-2. Open `firmware/esp32-cam/secrets.h` and edit:
+Default Wi-Fi credentials are defined directly at the top of `firmware/esp32-cam/esp32-cam.ino` (`WIFI_SSID` and `WIFI_PASSWORD`, wrapped in `#ifndef` guards so they can also be overridden via compiler `-D` flags). You do **not** need to create a separate `secrets.h` file.
+
+1. Open `firmware/esp32-cam/esp32-cam.ino` and update if needed:
    - `WIFI_SSID` and `WIFI_PASSWORD` (must be a **2.4 GHz** Wi-Fi network).
-   - `RSTVS_BACKEND_UPLOAD_URL`: e.g. `"http://<YOUR_PC_LAN_IP>:3000/api/camera/upload"` (set to `""` to disable push uploads and use direct IP pull only).
-   - `RSTVS_CAMERA_UPLOAD_TOKEN`: must match `CAMERA_UPLOAD_TOKEN` in `railway-system/.env`.
+   - `RSTVS_BACKEND_UPLOAD_URL`: e.g. `"http://<YOUR_PC_LAN_IP>:3000/api/camera/upload"` (leave `""` to disable push uploads and use direct IP pull only).
+   - `RSTVS_CAMERA_UPLOAD_TOKEN`: must match `CAMERA_UPLOAD_TOKEN` in `railway-system/.env` when server token auth is enabled. **Never commit a real token to Git** — pass it at compile time via `-DRSTVS_CAMERA_UPLOAD_TOKEN=\"...\"` (see `arduino-cli` example below) or set it only locally before flashing.
    - `RSTVS_DEVICE_ID`: optional identifier (default `"ESP32-CAM-01"`).
 
 ---
@@ -44,6 +41,8 @@ This directory contains the production firmware for the **AI-Thinker ESP32-CAM**
 arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
 arduino-cli core install esp32:esp32 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
 arduino-cli compile --fqbn esp32:esp32:esp32cam firmware/esp32-cam
+# Optional: pass backend URL / token securely at compile time without hardcoding in source:
+# arduino-cli compile --fqbn esp32:esp32:esp32cam --build-property 'compiler.cpp.extra_flags=-DRSTVS_BACKEND_UPLOAD_URL="http://192.168.1.50:3000/api/camera/upload" -DRSTVS_CAMERA_UPLOAD_TOKEN="your-token"' firmware/esp32-cam
 arduino-cli upload -p COMx --fqbn esp32:esp32:esp32cam firmware/esp32-cam
 ```
 
