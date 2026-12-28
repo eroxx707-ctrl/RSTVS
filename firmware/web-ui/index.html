@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vision AI Interface</title>
+    <!-- Use standard San Francisco / Apple typography fallback -->
+    <style>
+        :root {
+            --apple-bg: #f9f9fb;
+            --apple-surface: #ffffff;
+            --apple-text: #1d1d1f;
+            --apple-secondary: #86868b;
+            --apple-accent: #0071e3;
+            --apple-accent-hover: #0077ed;
+            --apple-border: rgba(0, 0, 0, 0.08);
+            --border-radius-lg: 20px;
+            --border-radius-sm: 12px;
+            --shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--apple-bg);
+            color: var(--apple-text);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            background: var(--apple-surface);
+            padding: 40px;
+            border-radius: var(--border-radius-lg);
+            box-shadow: var(--shadow);
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+            border: 1px solid var(--apple-border);
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            margin: 0 0 8px 0;
+        }
+
+        .header p {
+            color: var(--apple-secondary);
+            font-size: 15px;
+            margin: 0 0 32px 0;
+        }
+
+        .stream-container {
+            background: #000;
+            border-radius: var(--border-radius-sm);
+            overflow: hidden;
+            margin-bottom: 32px;
+            position: relative;
+            aspect-ratio: 4/3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--apple-border);
+        }
+
+        #video-stream {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            /* Placeholder state when empty */
+            background-color: #111;
+        }
+
+        .placeholder-text {
+            position: absolute;
+            color: var(--apple-secondary);
+            font-size: 14px;
+            z-index: 0;
+        }
+
+        #video-stream { z-index: 1; position: relative; }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        button {
+            background-color: var(--apple-accent);
+            color: white;
+            border: none;
+            padding: 16px 24px;
+            font-size: 17px;
+            font-weight: 500;
+            border-radius: 980px; /* Pill shape */
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 10px rgba(0, 113, 227, 0.2);
+        }
+
+        button:hover {
+            background-color: var(--apple-accent-hover);
+            transform: scale(1.02);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button:disabled {
+            background-color: var(--apple-secondary);
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .connection-setup {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 16px;
+            font-size: 15px;
+            border-radius: var(--border-radius-sm);
+            border: 1px solid var(--apple-border);
+            outline: none;
+            transition: border-color 0.2s;
+            font-family: inherit;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--apple-accent);
+        }
+
+        #status-display {
+            font-size: 14px;
+            font-weight: 500;
+            min-height: 20px;
+            transition: color 0.3s ease;
+        }
+
+        /* Status Colors */
+        .status-idle { color: var(--apple-secondary); }
+        .status-success { color: #34c759; }
+        .status-error { color: #ff3b30; }
+
+        /* Loader Animation */
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s ease-in-out infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1>Vision Matrix</h1>
+            <p>Distributed Optical Sensor Gateway</p>
+        </div>
+
+        <div class="connection-setup">
+            <input type="text" id="ip-input" placeholder="Enter ESP32-CAM IPv4 Address (e.g. 192.168.1.100)">
+            <button id="connect-btn" onclick="initializeStream()">Connect</button>
+        </div>
+
+        <div class="stream-container">
+            <div class="placeholder-text">Hardware stream disconnected</div>
+            <!-- The img src will be dynamically bounded by JS -->
+            <img id="video-stream" src="" alt="Live feed offline" style="display: none;">
+        </div>
+
+        <div class="controls">
+            <!-- Shutter Trigger -->
+            <button id="capture-shutter" onclick="triggerHardwareCapture()" disabled>
+                Capture High-Res Frame
+            </button>
+            <div id="status-display" class="status-idle">Awaiting node connectivity...</div>
+        </div>
+    </div>
+
+    <script>
+        const DOM_Stream = document.getElementById('video-stream');
+        const DOM_IPInput = document.getElementById('ip-input');
+        const DOM_BtnConnect = document.getElementById('connect-btn');
+        const DOM_BtnCapture = document.getElementById('capture-shutter');
+        const DOM_Status = document.getElementById('status-display');
+
+        let cameraHost = '';
+
+        function updateStatus(message, stateClass) {
+            DOM_Status.textContent = message;
+            DOM_Status.className = `status-${stateClass}`;
+        }
+
+        function initializeStream() {
+            const ip = DOM_IPInput.value.trim();
+            if (!ip) {
+                updateStatus("Please define a valid IPv4 address.", "error");
+                return;
+            }
+
+            // HTTP formatting normalization
+            cameraHost = ip.startsWith('http') ? ip : `http://${ip}`;
+
+            // We bound stream port to 81 logically in C++. 
+            // Note: If you face NAT issues, you can unify ports, but 81 is standard.
+            const streamURL = `${cameraHost}:81/stream`;
+            
+            updateStatus("Negotiating stream buffer...", "idle");
+            DOM_Stream.style.display = 'block';
+            
+            // Adding a timestamp prevents aggressive browser-side MJPEG caching
+            DOM_Stream.src = `${streamURL}?t=${new Date().getTime()}`;
+
+            DOM_Stream.onload = () => {
+                updateStatus("Real-time preview connected.", "success");
+                DOM_BtnCapture.disabled = false;
+                DOM_BtnConnect.textContent = "Reboot Feed";
+            };
+
+            DOM_Stream.onerror = () => {
+                updateStatus("Network boundary error. Stream timeout.", "error");
+                DOM_BtnCapture.disabled = true;
+                DOM_Stream.style.display = 'none';
+            };
+        }
+
+        async function triggerHardwareCapture() {
+            if (!cameraHost) return;
+
+            // Prevent UI flooding
+            DOM_BtnCapture.disabled = true;
+            DOM_BtnCapture.innerHTML = '<div class="spinner"></div> Processing Snapshot';
+            updateStatus("Requesting hardware sensor lock...", "idle");
+
+            try {
+                // Request JSON response from ESP32-CAM capture endpoint on port 80
+                const targetEndpoint = `${cameraHost}:80/capture?format=json&t=${Date.now()}`;
+
+                const response = await fetch(targetEndpoint, {
+                    method: 'GET',
+                    mode: 'cors',
+                    cache: 'no-store'
+                });
+
+                if (response.ok) {
+                    const contentType = response.headers.get('content-type') || '';
+                    if (contentType.includes('application/json')) {
+                        const data = await response.json();
+                        if (data.status === 'success') {
+                            const uploadNote = data.upload_status > 0 ? ` (Backend HTTP ${data.upload_status})` : '';
+                            updateStatus(`Capture Successful: ${data.size || 0} bytes${uploadNote}`, "success");
+                        } else {
+                            throw new Error(data.error || "Capture rejected");
+                        }
+                    } else {
+                        updateStatus("Capture Successful: Frame acquired.", "success");
+                    }
+                } else {
+                    throw new Error(`HTTP error ${response.status}`);
+                }
+            } catch (err) {
+                console.error("Hardware Trigger Fault:", err);
+                updateStatus(`Capture Fault: ${err.message}`, "error");
+            } finally {
+                // Restore button state
+                setTimeout(() => {
+                    DOM_BtnCapture.innerHTML = 'Capture High-Res Frame';
+                    DOM_BtnCapture.disabled = false;
+                }, 1500); // 1.5s lock to prevent spam hardware requests
+            }
+        }
+    </script>
+</body>
+</html>

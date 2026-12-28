@@ -1,0 +1,9 @@
+fastapi==0.111.0
+uvicorn==0.29.0
+# Using insightface 2.1 pure-Python wheel on Windows (avoids MSVC build for unused 3D mesh_core_cython in 0.7.3 while preserving buffalo_l 512-D embeddings)
+insightface==2.1
+onnxruntime==1.17.3
+opencv-python-headless==4.9.0.80
+pydantic==2.7.1
+numpy==1.26.4
+python-multipart==0.0.9
